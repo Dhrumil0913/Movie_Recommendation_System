@@ -7,38 +7,48 @@ import requests
 # =====================================================
 API_KEY = "8265bd1679663a7ea12ac168da84d2e8"
 BASE_IMG_URL = "https://image.tmdb.org/t/p/w500"
+PLACEHOLDER_IMG = "https://via.placeholder.com/500x750?text=No+Poster"
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0",
+    "Accept": "application/json"
+}
 
 
 # =====================================================
 # IMDb -> TMDB CONVERTER
 # =====================================================
 def imdb_to_tmdb(imdb_id):
+    try:
+        url = f"https://api.themoviedb.org/3/find/{imdb_id}?api_key={API_KEY}&external_source=imdb_id"
+        data = requests.get(url, headers=HEADERS, timeout=10).json()
 
-    url = f"https://api.themoviedb.org/3/find/{imdb_id}?api_key={API_KEY}&external_source=imdb_id"
+        if len(data.get('movie_results', [])) == 0:
+            return None
 
-    data = requests.get(url).json()
+        return data['movie_results'][0]['id']
 
-    if len(data.get('movie_results', [])) == 0:
+    except Exception:
         return None
-
-    return data['movie_results'][0]['id']
 
 
 # =====================================================
 # FETCH POSTER USING TMDB ID
 # =====================================================
 def fetch_poster_from_tmdb(tmdb_id):
+    try:
+        url = f"https://api.themoviedb.org/3/movie/{tmdb_id}?api_key={API_KEY}&language=en-US"
+        data = requests.get(url, headers=HEADERS, timeout=10).json()
 
-    url = f"https://api.themoviedb.org/3/movie/{tmdb_id}?api_key={API_KEY}&language=en-US"
+        poster_path = data.get('poster_path')
 
-    data = requests.get(url).json()
+        if poster_path is None:
+            return PLACEHOLDER_IMG
 
-    poster_path = data.get('poster_path')
+        return BASE_IMG_URL + poster_path
 
-    if poster_path is None:
-        return None
-
-    return BASE_IMG_URL + poster_path
+    except Exception:
+        return PLACEHOLDER_IMG
 
 
 # =====================================================
@@ -48,7 +58,7 @@ def fetch_poster_from_tmdb(tmdb_id):
 def fetch_poster(movie_id):
 
     if movie_id is None:
-        return None
+        return PLACEHOLDER_IMG
 
     movie_id = str(movie_id)
 
@@ -57,7 +67,7 @@ def fetch_poster(movie_id):
         tmdb_id = imdb_to_tmdb(movie_id)
 
         if tmdb_id is None:
-            return None
+            return PLACEHOLDER_IMG
 
         return fetch_poster_from_tmdb(tmdb_id)
 
@@ -137,8 +147,4 @@ if st.button('Show Recommendation'):
             )
 
             # Poster image (same width)
-            if posters[i]:
-                st.image(posters[i], use_container_width=True)
-            else:
-                st.write("No Image")
-
+            st.image(posters[i], use_container_width=True)
